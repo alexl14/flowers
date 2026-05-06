@@ -1,0 +1,1528 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>For You 🌸</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=Pinyon+Script&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; }
+    body {
+      min-height: 100vh;
+      background: radial-gradient(ellipse at 50% 20%, #fff5f8 0%, #fdf0e8 45%, #f7e8d8 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Cormorant Garamond', serif;
+      position: relative;
+      overflow: hidden;
+    }
+    .bokeh-layer {
+      position: fixed; inset: 0; pointer-events: none; z-index: 0;
+    }
+    .dot {
+      position: absolute; border-radius: 50%; opacity: 0;
+      animation: rise linear infinite;
+    }
+    @keyframes rise {
+      0%   { transform: translateY(110vh) scale(0.3); opacity: 0; }
+      8%   { opacity: 0.4; }
+      92%  { opacity: 0.22; }
+      100% { transform: translateY(-10vh) scale(1.2); opacity: 0; }
+    }
+    .petal-wrap {
+      position: fixed; inset: 0; pointer-events: none; z-index: 1;
+    }
+    .fp {
+      position: absolute; top: -20px;
+      border-radius: 50% 50% 50% 50% / 60% 40% 60% 40%;
+      opacity: 0; animation: fall linear infinite;
+    }
+    @keyframes fall {
+      0%   { transform: translateY(0) translateX(0) rotate(0deg) scale(0.6); opacity: 0; }
+      5%   { opacity: 0.75; }
+      95%  { opacity: 0.5; }
+      100% { transform: translateY(110vh) translateX(60px) rotate(600deg) scale(1); opacity: 0; }
+    }
+    .page {
+      position: relative; z-index: 10;
+      display: flex; flex-direction: column; align-items: center;
+      padding: 16px 16px 24px;
+    }
+    .title {
+      font-family: 'Pinyon Script', cursive;
+      font-size: clamp(3rem, 8vw, 5.5rem);
+      color: #b84d70; letter-spacing: 2px;
+      text-shadow: 0 2px 24px rgba(184,77,112,0.22);
+      opacity: 0; transform: translateY(-16px);
+      animation: fadeDown 1.1s ease forwards 0.2s;
+      line-height: 1.1;
+    }
+    .subtitle {
+      font-weight: 300; font-style: italic;
+      font-size: clamp(0.75rem, 1.8vw, 0.95rem);
+      letter-spacing: 5px; text-transform: uppercase;
+      color: #c09080; opacity: 0;
+      animation: fadeDown 1.1s ease forwards 0.6s;
+      margin-top: 2px; margin-bottom: 6px;
+    }
+    @keyframes fadeDown {
+      to { opacity: 1; transform: translateY(0); }
+    }
+    canvas {
+      display: block;
+      width: min(520px, 96vw);
+      height: auto;
+    }
+    .message {
+      font-style: italic;
+      font-size: clamp(1rem, 2.4vw, 1.28rem);
+      color: #a8607a; text-align: center;
+      line-height: 1.85; max-width: 400px;
+      opacity: 0;
+      animation: fadeDown 1.2s ease forwards 5.8s;
+      margin-top: 2px; padding: 0 20px;
+    }
+  .replay-btn {
+    margin-top: 14px;
+    padding: 10px 28px;
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    font-size: 1.05rem;
+    color: #b84d70;
+    background: transparent;
+    border: 1.5px solid #d4889a;
+    border-radius: 40px;
+    cursor: pointer;
+    letter-spacing: 1.5px;
+    opacity: 0;
+    animation: fadeDown 1.2s ease forwards 6.2s;
+    transition: background 0.3s, color 0.3s, transform 0.15s, box-shadow 0.3s;
+  }
+  .replay-btn:hover {
+    background: #b84d70;
+    color: #fff;
+    box-shadow: 0 4px 18px rgba(184,77,112,0.28);
+    transform: scale(1.05);
+  }
+  .replay-btn:active {
+    transform: scale(0.97);
+  }
+  #nightOverlay {
+    position: fixed; inset: 0; z-index: 2; pointer-events: none;
+    background: radial-gradient(ellipse at 50% 0%, #0a0a2e 0%, #0d1a3a 50%, #1a0a2e 100%);
+    opacity: 0;
+    transition: opacity 6s ease;
+  }
+  #starLayer {
+    position: fixed; inset: 0; z-index: 3; pointer-events: none;
+    opacity: 0;
+    transition: opacity 6s ease;
+  }
+  .star {
+    position: absolute; border-radius: 50%; background: white;
+    animation: twinkle ease-in-out infinite;
+  }
+  @keyframes twinkle {
+    0%, 100% { opacity: 0.2; transform: scale(0.8); }
+    50%       { opacity: 1;   transform: scale(1.2); }
+  }
+  body.night-mode .title  { color: #f0c0d8; text-shadow: 0 0 20px rgba(240,160,200,0.6); transition: color 6s, text-shadow 6s; }
+  body.night-mode .message { color: #c8a0c0; transition: color 6s; }
+  body.night-mode .replay-btn { color: #e0a8cc; border-color: #a06090; transition: color 6s, border-color 6s; }
+  .btn-row {
+    display: flex; align-items: center; justify-content: center;
+    gap: 12px; flex-wrap: wrap; margin-top: 14px;
+  }
+  .replay-btn { margin-top: 0; }
+  .water-btn {
+    padding: 10px 26px;
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    font-size: 1.05rem;
+    color: #3a8fc4;
+    background: transparent;
+    border: 1.5px solid #7bbee0;
+    border-radius: 40px;
+    cursor: pointer;
+    letter-spacing: 1.5px;
+    opacity: 0;
+    animation: fadeDown 1.2s ease forwards 6.5s;
+    transition: background 0.3s, color 0.3s, transform 0.15s, box-shadow 0.3s, opacity 0.3s, border-color 0.3s;
+  }
+  .water-btn:hover {
+    background: #3a8fc4;
+    color: #fff;
+    box-shadow: 0 4px 18px rgba(58,143,196,0.28);
+    transform: scale(1.05);
+  }
+  .water-btn:active { transform: scale(0.97); }
+  .water-btn:disabled {
+    opacity: 0.4 !important;
+    cursor: default;
+    transform: none !important;
+    pointer-events: none;
+  }
+  body.night-mode .water-btn { color: #80c8f0; border-color: #4890b8; transition: color 6s, border-color 6s; }
+  </style>
+</head>
+<body>
+
+<div class="bokeh-layer" id="bokeh"></div>
+<div class="petal-wrap" id="petals"></div>
+<div id="nightOverlay"></div>
+<div id="starLayer"></div>
+
+<div class="page">
+  <div class="title">To Dr. Gavriella</div>
+  <canvas id="c" width="520" height="490"></canvas>
+  <p class="message">Hope this makes your day Diva! 😝</p>
+  <div class="btn-row">
+    <button class="replay-btn" id="replayBtn">↺ Watch again</button>
+    <button class="water-btn"  id="waterBtn">💧 Water the flowers</button>
+  </div>
+</div>
+
+<script>
+// ── Bokeh ──────────────────────────────────────────────
+const bokehEl = document.getElementById('bokeh');
+const bColors = ['#ffb8cc','#ffd6e0','#ffe9a0','#d4f0c4','#ccd8ff','#f4c8f4','#ffc8a0'];
+for (let i = 0; i < 22; i++) {
+  const d = document.createElement('div');
+  d.className = 'dot';
+  const sz = 14 + Math.random() * 60;
+  d.style.cssText = `width:${sz}px;height:${sz}px;left:${Math.random()*100}%;
+    background:radial-gradient(circle at 35% 35%,${bColors[i%bColors.length]}cc,transparent 70%);
+    animation-duration:${9+Math.random()*14}s;animation-delay:${Math.random()*10}s;`;
+  bokehEl.appendChild(d);
+}
+
+// ── Falling petals ─────────────────────────────────────
+const petalEl = document.getElementById('petals');
+const pColors = ['#ffb6c8','#fce44a','#c87ede','#ff9975','#e03045','#ff9030','#fff0f8','#a0d0ff'];
+for (let i = 0; i < 18; i++) {
+  const p = document.createElement('div');
+  p.className = 'fp';
+  const sz = 7 + Math.random() * 12;
+  p.style.cssText = `left:${Math.random()*100}%;width:${sz}px;height:${sz*1.5}px;
+    background:${pColors[i%pColors.length]};
+    animation-duration:${11+Math.random()*16}s;animation-delay:${4+Math.random()*14}s;`;
+  petalEl.appendChild(p);
+}
+
+// ── Canvas setup ───────────────────────────────────────
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+const W = canvas.width, H = canvas.height;
+let startTime = performance.now();
+const elapsed = () => (performance.now() - startTime) / 1000;
+
+// ── Mouse parallax ─────────────────────────────────────
+let mouseX = 0, mouseY = 0;     // raw normalised -1..1 from centre
+let smoothX = 0, smoothY = 0;   // lazily interpolated target
+window.addEventListener('mousemove', e => {
+  mouseX = (e.clientX / window.innerWidth  - 0.5) * 2;
+  mouseY = (e.clientY / window.innerHeight - 0.5) * 2;
+});
+// Touch support
+window.addEventListener('touchmove', e => {
+  const t = e.touches[0];
+  mouseX = (t.clientX / window.innerWidth  - 0.5) * 2;
+  mouseY = (t.clientY / window.innerHeight - 0.5) * 2;
+}, { passive: true });
+
+// ── Easings ────────────────────────────────────────────
+const easeOutBack = x => { const c1=1.70158,c3=c1+1; return 1+c3*Math.pow(x-1,3)+c1*Math.pow(x-1,2); };
+const easeInOut  = x => x<0.5?2*x*x:1-Math.pow(-2*x+2,2)/2;
+const prog = (now, s, e) => Math.max(0, Math.min(1, (now-s)/(e-s)));
+
+// ── Color utils ────────────────────────────────────────
+function hexRgb(h){ return [parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)]; }
+function rgbHex(r,g,b){ return '#'+[r,g,b].map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,'0')).join(''); }
+function lighten(h,a){ const [r,g,b]=hexRgb(h); return rgbHex(r+a,g+a,b+a); }
+function darken(h,a){  const [r,g,b]=hexRgb(h); return rgbHex(r-a,g-a,b-a); }
+
+// ── VASE ───────────────────────────────────────────────
+function drawVase(p) {
+  const alpha = Math.min(1, p * 3);
+  if (alpha <= 0) return;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+
+  const cx = W / 2;
+  // A simple round-belly vase: wide opening, gentle taper to flat base
+  const topY  = H * 0.595;  // rim top
+  const topW  = 38;          // half-width of opening
+  const botY  = H * 0.900;  // base bottom
+  const botW  = 44;          // half-width of base
+  const bulgeW = 62;         // widest point half-width
+  const bulgeY = topY + (botY - topY) * 0.52; // where bulge peaks
+
+  // Soft ground shadow
+  ctx.save();
+  ctx.globalAlpha = alpha * 0.10;
+  ctx.beginPath();
+  ctx.ellipse(cx, botY + 8, 52, 8, 0, 0, Math.PI * 2);
+  ctx.fillStyle = '#806050';
+  ctx.fill();
+  ctx.restore();
+
+  // ── Vase silhouette ──
+  function vasePath() {
+    ctx.beginPath();
+    ctx.moveTo(cx - topW, topY);
+    // left side: opening → bulge → base
+    ctx.bezierCurveTo(cx - topW - 8,  topY + 30,
+                      cx - bulgeW,     bulgeY - 20,
+                      cx - bulgeW,     bulgeY);
+    ctx.bezierCurveTo(cx - bulgeW,     bulgeY + 30,
+                      cx - botW - 4,   botY - 18,
+                      cx - botW,       botY);
+    // flat base
+    ctx.lineTo(cx + botW, botY);
+    // right side: base → bulge → opening
+    ctx.bezierCurveTo(cx + botW + 4,   botY - 18,
+                      cx + bulgeW,     bulgeY + 30,
+                      cx + bulgeW,     bulgeY);
+    ctx.bezierCurveTo(cx + bulgeW,     bulgeY - 20,
+                      cx + topW + 8,   topY + 30,
+                      cx + topW,       topY);
+    ctx.closePath();
+  }
+
+  // Fill with a warm ceramic gradient
+  const vg = ctx.createLinearGradient(cx - bulgeW, 0, cx + bulgeW, 0);
+  vg.addColorStop(0,    '#c2b0a2');
+  vg.addColorStop(0.20, '#e8ddd4');
+  vg.addColorStop(0.45, '#f8f0ea');
+  vg.addColorStop(0.62, '#ede5dc');
+  vg.addColorStop(1,    '#c0ae9e');
+  vasePath();
+  ctx.fillStyle = vg;
+  ctx.fill();
+  ctx.strokeStyle = '#c8b8a8';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+
+  // Subtle shine streak on the left shoulder
+  ctx.save();
+  vasePath();
+  ctx.clip();
+  const shine = ctx.createLinearGradient(cx - bulgeW + 10, topY, cx - 10, botY);
+  shine.addColorStop(0,    'rgba(255,255,255,0)');
+  shine.addColorStop(0.25, 'rgba(255,255,255,0.50)');
+  shine.addColorStop(0.60, 'rgba(255,255,255,0.18)');
+  shine.addColorStop(1,    'rgba(255,255,255,0)');
+  ctx.fillStyle = shine;
+  ctx.fillRect(cx - bulgeW + 6, topY - 2, bulgeW * 0.7, botY - topY + 4);
+  ctx.restore();
+
+  // Rim ellipse (opening)
+  const rimG = ctx.createLinearGradient(cx - topW, topY, cx + topW, topY);
+  rimG.addColorStop(0,    '#bfada0');
+  rimG.addColorStop(0.45, '#f5ede6');
+  rimG.addColorStop(1,    '#bfada0');
+  ctx.beginPath();
+  ctx.ellipse(cx, topY, topW, 6, 0, 0, Math.PI * 2);
+  ctx.fillStyle = rimG;
+  ctx.fill();
+  ctx.strokeStyle = '#c0b0a0';
+  ctx.lineWidth = 0.8;
+  ctx.stroke();
+
+  // Water tint inside rim
+  ctx.save();
+  ctx.globalAlpha = alpha * 0.25;
+  ctx.beginPath();
+  ctx.ellipse(cx, topY + 1, topW - 6, 4, 0, 0, Math.PI * 2);
+  ctx.fillStyle = '#a8d8e8';
+  ctx.fill();
+  ctx.restore();
+
+  ctx.restore();
+}
+
+// ── STEM ──────────────────────────────────────────────
+function drawStem(x0, y0, x1, y1, cpx, cpy, p) {
+  if (p <= 0) return;
+  ctx.save();
+  ctx.strokeStyle = '#528848';
+  ctx.lineWidth = 3.2;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  const steps = 40;
+  let first = true;
+  for (let i = 0; i <= steps * p; i++) {
+    const tt = i / steps;
+    const bx = (1-tt)*(1-tt)*x0 + 2*(1-tt)*tt*cpx + tt*tt*x1;
+    const by = (1-tt)*(1-tt)*y0 + 2*(1-tt)*tt*cpy + tt*tt*y1;
+    if (first) { ctx.moveTo(bx, by); first = false; }
+    else ctx.lineTo(bx, by);
+  }
+  ctx.stroke();
+  ctx.restore();
+}
+
+// ── LEAF ──────────────────────────────────────────────
+function drawLeaf(x, y, angle, size, p) {
+  if (p <= 0) return;
+  const sc = easeOutBack(Math.min(1, p));
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angle);
+  ctx.scale(sc, sc);
+  const lg = ctx.createLinearGradient(-size, 0, size, 0);
+  lg.addColorStop(0,'#5aaa5a');
+  lg.addColorStop(0.5,'#88cc78');
+  lg.addColorStop(1,'#4a9040');
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.bezierCurveTo(-size*0.55, -size*0.3, -size*1.05, -size*0.85, 0, -size*1.25);
+  ctx.bezierCurveTo(size*1.05, -size*0.85, size*0.55, -size*0.3, 0, 0);
+  ctx.fillStyle = lg;
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(0, -size*1.15);
+  ctx.strokeStyle = 'rgba(255,255,255,0.4)';
+  ctx.lineWidth = 0.7;
+  ctx.stroke();
+  ctx.restore();
+}
+
+// ── STANDARD FLOWER (daisy style) ─────────────────────
+function drawFlower(x, y, p, petals, outerCol, innerCol, centerCol, size, rot) {
+  if (p <= 0) return;
+  const sc = easeOutBack(Math.min(1, p));
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(rot || 0);
+  ctx.scale(sc, sc);
+
+  // Glow
+  const glow = ctx.createRadialGradient(0,0,0,0,0,size*2);
+  glow.addColorStop(0, outerCol + '50');
+  glow.addColorStop(1, outerCol + '00');
+  ctx.beginPath(); ctx.arc(0,0,size*2,0,Math.PI*2);
+  ctx.fillStyle = glow; ctx.fill();
+
+  const step = (Math.PI*2) / petals;
+
+  // Outer petals
+  for (let i = 0; i < petals; i++) {
+    ctx.save();
+    ctx.rotate(step * i);
+    const pg = ctx.createLinearGradient(0, 0, 0, -size*1.3);
+    pg.addColorStop(0, outerCol);
+    pg.addColorStop(1, lighten(outerCol, 28));
+    ctx.beginPath();
+    ctx.ellipse(0, -size*0.7, size*0.36, size*0.7, 0, 0, Math.PI*2);
+    ctx.fillStyle = pg;
+    ctx.fill();
+    ctx.restore();
+  }
+  // Inner petals
+  for (let i = 0; i < petals; i++) {
+    ctx.save();
+    ctx.rotate(step * i + step/2);
+    ctx.beginPath();
+    ctx.ellipse(0, -size*0.48, size*0.26, size*0.48, 0, 0, Math.PI*2);
+    ctx.fillStyle = innerCol;
+    ctx.globalAlpha = 0.85;
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Center disc
+  const cg = ctx.createRadialGradient(-size*0.06,-size*0.06,0,0,0,size*0.34);
+  cg.addColorStop(0,'#fffaaa');
+  cg.addColorStop(0.6, centerCol);
+  cg.addColorStop(1, darken(centerCol, 25));
+  ctx.globalAlpha = 1;
+  ctx.beginPath(); ctx.arc(0,0,size*0.34,0,Math.PI*2);
+  ctx.fillStyle = cg; ctx.fill();
+
+  // Pollen dots
+  ctx.fillStyle = 'rgba(255,245,120,0.8)';
+  for (let i = 0; i < 7; i++) {
+    const a = (Math.PI*2/7)*i;
+    ctx.beginPath();
+    ctx.arc(Math.cos(a)*size*0.2, Math.sin(a)*size*0.2, size*0.055, 0, Math.PI*2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+// ── ROSE ──────────────────────────────────────────────
+function drawRose(x, y, p, col, size) {
+  if (p <= 0) return;
+  const sc = easeOutBack(Math.min(1, p));
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(sc, sc);
+
+  // Glow
+  const glow = ctx.createRadialGradient(0,0,0,0,0,size*2.2);
+  glow.addColorStop(0, col+'44');
+  glow.addColorStop(1, col+'00');
+  ctx.beginPath(); ctx.arc(0,0,size*2.2,0,Math.PI*2);
+  ctx.fillStyle = glow; ctx.fill();
+
+  // Layer 1 — outermost, darker
+  const l1 = [ {r:size,c:5,col:darken(col,18),off:0},
+                {r:size*0.70,c:5,col:col,off:Math.PI/5},
+                {r:size*0.45,c:4,col:lighten(col,22),off:Math.PI/4} ];
+
+  l1.forEach(layer => {
+    for (let i = 0; i < layer.c; i++) {
+      const a = (Math.PI*2/layer.c)*i + layer.off;
+      ctx.save();
+      ctx.rotate(a);
+      const pg = ctx.createLinearGradient(0,0,0,-layer.r*1.1);
+      pg.addColorStop(0, layer.col);
+      pg.addColorStop(1, lighten(layer.col, 15));
+      ctx.beginPath();
+      ctx.ellipse(0, -layer.r*0.6, layer.r*0.44, layer.r*0.62, 0, 0, Math.PI*2);
+      ctx.fillStyle = pg;
+      ctx.globalAlpha = 0.93;
+      ctx.fill();
+      ctx.restore();
+    }
+  });
+
+  // Center bud
+  const cg = ctx.createRadialGradient(0,0,0,0,0,size*0.3);
+  cg.addColorStop(0, lighten(col,38));
+  cg.addColorStop(1, col);
+  ctx.globalAlpha = 1;
+  ctx.beginPath(); ctx.arc(0,0,size*0.3,0,Math.PI*2);
+  ctx.fillStyle = cg; ctx.fill();
+
+  // Pollen dots
+  ctx.fillStyle = 'rgba(255,245,120,0.85)';
+  for (let i = 0; i < 7; i++) {
+    const a = (Math.PI*2/7)*i;
+    ctx.beginPath();
+    ctx.arc(Math.cos(a)*size*0.2, Math.sin(a)*size*0.2, size*0.055, 0, Math.PI*2);
+    ctx.fill();
+  }
+
+  ctx.restore();
+}
+
+// ── Scene definition ──────────────────────────────────
+const VX = W/2, VY = H * 0.595; // vase opening center
+
+const flowers = [
+  // Center — hot pink rose (tallest)
+  { sx:VX,    sy:VY, tx:VX-4,   ty:H*0.17, cpx:VX-16,  cpy:H*0.36,
+    stemD:1.0, stemE:1.8, bloomD:2.0, type:'rose', col:'#d84080', size:34 },
+  // Left — yellow daisy
+  { sx:VX-6,  sy:VY, tx:VX-92,  ty:H*0.22, cpx:VX-58,  cpy:H*0.37,
+    stemD:1.2, stemE:2.0, bloomD:2.2, type:'flower', petals:10, outer:'#fce44a', inner:'#f8d018', center:'#c87820', size:27, rot:0 },
+  // Right — lavender
+  { sx:VX+6,  sy:VY, tx:VX+98,  ty:H*0.20, cpx:VX+56,  cpy:H*0.36,
+    stemD:1.3, stemE:2.1, bloomD:2.3, type:'flower', petals:6, outer:'#c870e0', inner:'#a850cc', center:'#7040a0', size:27, rot:0.3 },
+  // Left mid — coral
+  { sx:VX-5,  sy:VY, tx:VX-118, ty:H*0.33, cpx:VX-78,  cpy:H*0.44,
+    stemD:1.4, stemE:2.15, bloomD:2.4, type:'flower', petals:7, outer:'#ff8060', inner:'#ee6848', center:'#cc5020', size:23, rot:0.15 },
+  // Right mid — red rose
+  { sx:VX+5,  sy:VY, tx:VX+124, ty:H*0.32, cpx:VX+80,  cpy:H*0.43,
+    stemD:1.45, stemE:2.2, bloomD:2.45, type:'rose', col:'#cc2040', size:25 },
+  // Far left — white
+  { sx:VX-8,  sy:VY, tx:VX-152, ty:H*0.42, cpx:VX-108, cpy:H*0.50,
+    stemD:1.6, stemE:2.3, bloomD:2.6, type:'flower', petals:9, outer:'#fff0f5', inner:'#ffe4f0', center:'#f0c030', size:20, rot:0 },
+  // Far right — orange
+  { sx:VX+8,  sy:VY, tx:VX+154, ty:H*0.43, cpx:VX+110, cpy:H*0.51,
+    stemD:1.65, stemE:2.35, bloomD:2.65, type:'flower', petals:7, outer:'#ff8820', inner:'#ee7010', center:'#7a3010', size:21, rot:0.2 },
+  // Inner left — pink small
+  { sx:VX-3,  sy:VY, tx:VX-58,  ty:H*0.28, cpx:VX-36,  cpy:H*0.41,
+    stemD:1.5, stemE:2.2, bloomD:2.5, type:'flower', petals:8, outer:'#f090c8', inner:'#e068b0', center:'#c04880', size:18, rot:0.5 },
+  // Inner right — sky blue
+  { sx:VX+4,  sy:VY, tx:VX+62,  ty:H*0.27, cpx:VX+38,  cpy:H*0.40,
+    stemD:1.55, stemE:2.25, bloomD:2.55, type:'flower', petals:8, outer:'#50c8f0', inner:'#28b0e0', center:'#1870a8', size:18, rot:0.4 },
+  // Far right upper — deep magenta rose
+  { sx:VX+9,  sy:VY, tx:VX+170, ty:H*0.36, cpx:VX+130, cpy:H*0.46,
+    stemD:1.7, stemE:2.4, bloomD:2.75, type:'rose', col:'#a020a0', size:20 },
+  // Far left upper — emerald green
+  { sx:VX-9,  sy:VY, tx:VX-172, ty:H*0.35, cpx:VX-132, cpy:H*0.45,
+    stemD:1.75, stemE:2.45, bloomD:2.8, type:'flower', petals:8, outer:'#20c070', inner:'#10a050', center:'#086030', size:20, rot:0.25 },
+  // Left tall — indigo blue rose
+  { sx:VX-4,  sy:VY, tx:VX-44,  ty:H*0.13, cpx:VX-30,  cpy:H*0.30,
+    stemD:1.8, stemE:2.5, bloomD:2.85, type:'rose', col:'#3040cc', size:22 },
+  // Right tall — golden yellow rose
+  { sx:VX+4,  sy:VY, tx:VX+48,  ty:H*0.12, cpx:VX+28,  cpy:H*0.29,
+    stemD:1.85, stemE:2.55, bloomD:2.9, type:'rose', col:'#e8a010', size:22 },
+  // Mid left — turquoise daisy
+  { sx:VX-7,  sy:VY, tx:VX-82,  ty:H*0.38, cpx:VX-52,  cpy:H*0.47,
+    stemD:1.9, stemE:2.6, bloomD:2.95, type:'flower', petals:9, outer:'#18d8c8', inner:'#10b8a8', center:'#086860', size:17, rot:0.1 },
+  // Mid right — deep peach
+  { sx:VX+7,  sy:VY, tx:VX+86,  ty:H*0.37, cpx:VX+54,  cpy:H*0.46,
+    stemD:1.9, stemE:2.6, bloomD:2.95, type:'flower', petals:7, outer:'#ffaa60', inner:'#ee9040', center:'#aa5010', size:17, rot:0.35 },
+  // Extra far left — crimson rose
+  { sx:VX-10, sy:VY, tx:VX-136, ty:H*0.28, cpx:VX-95,  cpy:H*0.40,
+    stemD:1.95, stemE:2.65, bloomD:3.0, type:'rose', col:'#aa1020', size:19 },
+  // Extra far right — cobalt blue daisy
+  { sx:VX+10, sy:VY, tx:VX+138, ty:H*0.27, cpx:VX+96,  cpy:H*0.39,
+    stemD:1.95, stemE:2.65, bloomD:3.0, type:'flower', petals:10, outer:'#2050e0', inner:'#1030c0', center:'#081880', size:18, rot:0.2 },
+  // Lower left cluster — hot lime
+  { sx:VX-6,  sy:VY, tx:VX-108, ty:H*0.47, cpx:VX-72,  cpy:H*0.53,
+    stemD:2.0, stemE:2.7, bloomD:3.05, type:'flower', petals:6, outer:'#aaee20', inner:'#88cc10', center:'#507000', size:16, rot:0.6 },
+  // Lower right cluster — fuchsia
+  { sx:VX+6,  sy:VY, tx:VX+110, ty:H*0.47, cpx:VX+74,  cpy:H*0.53,
+    stemD:2.0, stemE:2.7, bloomD:3.05, type:'rose', col:'#e010a0', size:17 },
+  // Center — mint green daisy (medium height)
+  { sx:VX,    sy:VY, tx:VX,      ty:H*0.38, cpx:VX,     cpy:H*0.48,
+    stemD:2.05, stemE:2.7, bloomD:3.1, type:'flower', petals:8, outer:'#60eeb8', inner:'#30d898', center:'#107848', size:18, rot:0.0 },
+  // Center left — deep violet rose (tallest of the 5)
+  { sx:VX-3,  sy:VY, tx:VX-32,  ty:H*0.24, cpx:VX-20,  cpy:H*0.42,
+    stemD:2.1, stemE:2.75, bloomD:3.15, type:'rose', col:'#5510b0', size:17 },
+  // Center right — tangerine (second tallest)
+  { sx:VX+3,  sy:VY, tx:VX+34,  ty:H*0.31, cpx:VX+20,  cpy:H*0.44,
+    stemD:2.1, stemE:2.75, bloomD:3.15, type:'flower', petals:7, outer:'#ff6010', inner:'#ee4800', center:'#882000', size:17, rot:0.3 },
+  // Center left low — rose gold (second lowest)
+  { sx:VX-2,  sy:VY, tx:VX-14,  ty:H*0.45, cpx:VX-8,   cpy:H*0.52,
+    stemD:2.15, stemE:2.8, bloomD:3.2, type:'flower', petals:9, outer:'#e8a090', inner:'#d88070', center:'#904040', size:15, rot:0.15 },
+  // Center right low — electric purple (lowest of the 5)
+  { sx:VX+2,  sy:VY, tx:VX+18,  ty:H*0.51, cpx:VX+10,  cpy:H*0.55,
+    stemD:2.15, stemE:2.8, bloomD:3.2, type:'flower', petals:6, outer:'#9030f0', inner:'#7010d8', center:'#400880', size:15, rot:0.5 },
+];
+
+const leaves = [
+  [VX-40,  H*0.50, -0.62, 14, 2.4],
+  [VX+34,  H*0.50,  0.62, 14, 2.5],
+  [VX-72,  H*0.44, -0.8,  11, 2.6],
+  [VX+70,  H*0.43,  0.75, 11, 2.65],
+  [VX-100, H*0.49, -0.5,  10, 2.75],
+  [VX+102, H*0.48,  0.5,  10, 2.8],
+  [VX-20,  H*0.55, -0.35,  9, 2.45],
+  [VX+16,  H*0.55,  0.4,   9, 2.5],
+];
+
+// ── BUTTERFLIES & BEES ────────────────────────────────
+// Each creature uses two independent sine frequencies on x & y
+// producing natural, non-repeating wandering paths (Lissajous-like)
+const butterflies = [
+  { wingCol:'#ff88cc', bodyCol:'#cc4488',
+    ax:130, ay:68, fx:0.29, fy:0.17, px:0.00, py:1.10, cy:0.30, fadeStart:4.2 },
+  { wingCol:'#88ccff', bodyCol:'#3388cc',
+    ax:110, ay:72, fx:0.19, fy:0.31, px:2.10, py:0.40, cy:0.24, fadeStart:5.0 },
+  { wingCol:'#ffdd44', bodyCol:'#cc8800',
+    ax: 95, ay:80, fx:0.43, fy:0.18, px:4.30, py:2.70, cy:0.38, fadeStart:5.8 },
+  { wingCol:'#cc88ff', bodyCol:'#8844cc',
+    ax:140, ay:60, fx:0.17, fy:0.37, px:1.50, py:3.90, cy:0.22, fadeStart:6.5 },
+  { wingCol:'#ff9944', bodyCol:'#cc5500',
+    ax:105, ay:75, fx:0.38, fy:0.22, px:3.70, py:0.80, cy:0.42, fadeStart:5.4 },
+];
+const bees = [
+  { ax:72, ay:48, fx:0.61, fy:0.47, px:0.50, py:1.80, cy:0.28, fadeStart:4.6 },
+  { ax:80, ay:52, fx:0.74, fy:0.53, px:3.20, py:0.60, cy:0.36, fadeStart:5.6 },
+  { ax:65, ay:55, fx:0.55, fy:0.40, px:1.90, py:4.10, cy:0.43, fadeStart:6.8 },
+];
+
+function drawButterfly(x, y, t, wingCol, bodyCol, scale) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(scale, scale);
+  const wf = Math.abs(Math.sin(t * 6)); // wing flap 0–1
+
+  // Left wings
+  ctx.save();
+  ctx.scale(-1, 1);
+  // Upper wing
+  ctx.beginPath();
+  ctx.ellipse(wf * 10, -4, 11, 7, -0.4, 0, Math.PI * 2);
+  ctx.fillStyle = wingCol;
+  ctx.globalAlpha = 0.82;
+  ctx.fill();
+  // Lower wing
+  ctx.beginPath();
+  ctx.ellipse(wf * 8, 5, 8, 5, 0.5, 0, Math.PI * 2);
+  ctx.fillStyle = wingCol;
+  ctx.globalAlpha = 0.65;
+  ctx.fill();
+  ctx.restore();
+
+  // Right wings
+  ctx.save();
+  // Upper wing
+  ctx.beginPath();
+  ctx.ellipse(wf * 10, -4, 11, 7, -0.4, 0, Math.PI * 2);
+  ctx.fillStyle = wingCol;
+  ctx.globalAlpha = 0.82;
+  ctx.fill();
+  // Lower wing
+  ctx.beginPath();
+  ctx.ellipse(wf * 8, 5, 8, 5, 0.5, 0, Math.PI * 2);
+  ctx.fillStyle = wingCol;
+  ctx.globalAlpha = 0.65;
+  ctx.fill();
+  ctx.restore();
+
+  // Body
+  ctx.globalAlpha = 1;
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 2.5, 7, 0, 0, Math.PI * 2);
+  ctx.fillStyle = bodyCol;
+  ctx.fill();
+  // Head
+  ctx.beginPath();
+  ctx.arc(0, -7, 2, 0, Math.PI * 2);
+  ctx.fillStyle = bodyCol;
+  ctx.fill();
+  // Antennae
+  ctx.strokeStyle = bodyCol;
+  ctx.lineWidth = 0.8;
+  ctx.beginPath(); ctx.moveTo(0,-8); ctx.lineTo(-3,-13); ctx.arc(-3,-13,1,0,Math.PI*2); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(0,-8); ctx.lineTo(3,-13);  ctx.arc(3,-13,1,0,Math.PI*2);  ctx.stroke();
+
+  ctx.restore();
+}
+
+function drawBee(x, y, t, scale) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(scale, scale);
+
+  // Wings (rapid flap)
+  const wf = Math.abs(Math.sin(t * 14));
+  ctx.globalAlpha = 0.55;
+  ctx.fillStyle = '#ddf4ff';
+  // Left wing
+  ctx.beginPath();
+  ctx.ellipse(-7, -5 - wf*3, 7, 4, -0.5, 0, Math.PI*2);
+  ctx.fill();
+  // Right wing
+  ctx.beginPath();
+  ctx.ellipse(7, -5 - wf*3, 7, 4, 0.5, 0, Math.PI*2);
+  ctx.fill();
+
+  // Body stripes
+  ctx.globalAlpha = 1;
+  const stripes = ['#ffdd00','#222222','#ffdd00','#222222','#ffdd00'];
+  stripes.forEach((col, i) => {
+    ctx.beginPath();
+    ctx.ellipse(0, i*3 - 4, 5 - Math.abs(i-2)*0.5, 2, 0, 0, Math.PI*2);
+    ctx.fillStyle = col;
+    ctx.fill();
+  });
+  // Head
+  ctx.beginPath();
+  ctx.arc(0, -7, 3.5, 0, Math.PI*2);
+  ctx.fillStyle = '#222';
+  ctx.fill();
+  // Eyes
+  ctx.fillStyle = 'white';
+  ctx.beginPath(); ctx.arc(-1.5, -7.5, 0.8, 0, Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(1.5,  -7.5, 0.8, 0, Math.PI*2); ctx.fill();
+  // Stinger
+  ctx.beginPath();
+  ctx.moveTo(0, 11); ctx.lineTo(0, 15);
+  ctx.strokeStyle = '#555'; ctx.lineWidth = 1; ctx.stroke();
+
+  ctx.restore();
+}
+
+// ── FIREFLIES ─────────────────────────────────────────
+// Night mode state — declared here so render() can access them
+let nightModeActive = false;
+let nightModeAt = Infinity;
+
+// Each firefly wanders with Lissajous paths + individual blink rhythm
+const fireflies = [
+  { rx:140, ry:70, sx:0.18, sy:0.13, px:0.0,  py:1.2,  cy:0.32, glowR:14, blinkSpeed:1.8, blinkOffset:0.0  },
+  { rx:110, ry:80, sx:0.25, sy:0.19, px:2.1,  py:0.5,  cy:0.25, glowR:12, blinkSpeed:2.3, blinkOffset:1.1  },
+  { rx:155, ry:65, sx:0.14, sy:0.22, px:3.8,  py:2.3,  cy:0.40, glowR:16, blinkSpeed:1.5, blinkOffset:2.4  },
+  { rx: 90, ry:75, sx:0.31, sy:0.16, px:1.4,  py:3.7,  cy:0.28, glowR:11, blinkSpeed:2.8, blinkOffset:0.7  },
+  { rx:130, ry:60, sx:0.20, sy:0.27, px:4.5,  py:0.9,  cy:0.36, glowR:13, blinkSpeed:1.2, blinkOffset:3.2  },
+  { rx:100, ry:85, sx:0.27, sy:0.12, px:0.8,  py:2.8,  cy:0.22, glowR:15, blinkSpeed:2.0, blinkOffset:1.8  },
+  { rx:120, ry:70, sx:0.16, sy:0.24, px:2.9,  py:1.5,  cy:0.44, glowR:10, blinkSpeed:2.5, blinkOffset:4.1  },
+  { rx: 80, ry:55, sx:0.35, sy:0.18, px:1.1,  py:4.2,  cy:0.30, glowR:12, blinkSpeed:1.7, blinkOffset:2.9  },
+  { rx:145, ry:78, sx:0.22, sy:0.30, px:3.3,  py:0.3,  cy:0.38, glowR:14, blinkSpeed:3.1, blinkOffset:0.5  },
+  { rx: 95, ry:68, sx:0.29, sy:0.15, px:0.4,  py:3.1,  cy:0.26, glowR:11, blinkSpeed:1.4, blinkOffset:3.7  },
+];
+
+// ── Flower pop on click ────────────────────────────────
+const pops = []; // declared here so render() can access it
+
+// ── WATERING ──────────────────────────────────────────
+let waterScale    = 1.0;   // current flower size multiplier
+let waterTarget   = 1.0;   // target we're smoothly lerping toward
+let wateringActive  = false;
+let wateringStartT  = -999;
+const waterDrops  = [];
+
+function startWatering() {
+  if (wateringActive) return;
+  wateringActive = true;
+  wateringStartT = elapsed();
+  waterTarget    = 1.20;
+  const btn = document.getElementById('waterBtn');
+  btn.disabled = true;
+  setTimeout(() => {
+    wateringActive = false;
+    // Keep flowers grown — don't reset waterTarget
+    btn.disabled = false;
+  }, 3400);
+}
+
+function drawWateringCan(now) {
+  const age     = elapsed() - wateringStartT;
+  const visible = wateringActive || age < 4.0;
+  if (!visible) return;
+
+  // Smooth slide-in / slide-out progress (0→1→1→0)
+  const inT  = 0.45;
+  const outT = 0.55;
+  const hold = 3.4;
+  let slideP;
+  if (wateringActive) {
+    slideP = age < inT ? age / inT : 1.0;
+  } else {
+    const outAge = age - hold;
+    slideP = outAge < outT ? Math.max(0, 1 - outAge / outT) : 0;
+  }
+  if (slideP <= 0) return;
+
+  // Eased slide (cubic ease-out)
+  const eased = 1 - Math.pow(1 - slideP, 3);
+
+  const destX = W * 0.795;
+  const destY = H * 0.14;
+  const cx = destX + (1 - eased) * 130;
+  const cy = destY - (1 - eased) * 25 + Math.sin(now * 1.55) * 2.8 * slideP;
+
+  const pourT = wateringActive && age > inT;
+  // Smooth tilt transition
+  const targetTilt = pourT ? -0.42 : 0;
+  const tilt = targetTilt * Math.min(1, (age - inT) / 0.3) * slideP;
+
+  ctx.save();
+  ctx.globalAlpha = slideP;
+  ctx.translate(cx, cy);
+  ctx.rotate(tilt);
+
+  const S = 1.5; // uniform scale factor for crispness
+
+  ctx.save();
+  ctx.scale(S, S);
+
+  // ── Drop shadow ──
+  ctx.save();
+  ctx.shadowColor = 'rgba(60,100,160,0.22)';
+  ctx.shadowBlur  = 14;
+  ctx.shadowOffsetX = 4;
+  ctx.shadowOffsetY = 6;
+
+  // ── Body silhouette (proper rounded can shape) ──
+  function bodyPath() {
+    ctx.beginPath();
+    // Top-left → top-right (neck opening)
+    ctx.moveTo(-10, -18);
+    ctx.lineTo(10, -18);
+    // Right side curves down to base
+    ctx.bezierCurveTo(22, -18, 28, -10, 28, 0);
+    ctx.bezierCurveTo(28,  12, 22,  20, 10, 22);
+    ctx.lineTo(-10, 22);
+    // Left side back up
+    ctx.bezierCurveTo(-22, 22, -28, 12, -28, 0);
+    ctx.bezierCurveTo(-28, -10, -22, -18, -10, -18);
+    ctx.closePath();
+  }
+
+  // Body fill — sage mint with soft ceramic sheen
+  const bg = ctx.createLinearGradient(-28, -18, 28, 22);
+  bg.addColorStop(0,    '#7ec8b0');
+  bg.addColorStop(0.25, '#a8deca');
+  bg.addColorStop(0.55, '#c2edde');
+  bg.addColorStop(0.8,  '#8ecbb8');
+  bg.addColorStop(1,    '#5daa96');
+  bodyPath();
+  ctx.fillStyle = bg;
+  ctx.fill();
+  ctx.restore(); // end shadow
+
+  // Body stroke
+  bodyPath();
+  ctx.strokeStyle = 'rgba(70,150,130,0.45)';
+  ctx.lineWidth = 0.9;
+  ctx.stroke();
+
+  // ── Inner body highlight (left shoulder catch-light) ──
+  ctx.save();
+  bodyPath();
+  ctx.clip();
+  const hiG = ctx.createRadialGradient(-10, -10, 2, -8, -6, 22);
+  hiG.addColorStop(0,   'rgba(255,255,255,0.60)');
+  hiG.addColorStop(0.35,'rgba(255,255,255,0.20)');
+  hiG.addColorStop(1,   'rgba(255,255,255,0)');
+  ctx.fillStyle = hiG;
+  ctx.fillRect(-28, -18, 56, 40);
+  // Subtle darker bottom rim for depth
+  const rimG = ctx.createLinearGradient(0, 10, 0, 22);
+  rimG.addColorStop(0, 'rgba(0,0,0,0)');
+  rimG.addColorStop(1, 'rgba(0,60,40,0.18)');
+  ctx.fillStyle = rimG;
+  ctx.fillRect(-28, 10, 56, 12);
+  ctx.restore();
+
+  // ── Neck/rim ring at top ──
+  ctx.save();
+  const neckG = ctx.createLinearGradient(-10, -22, 10, -16);
+  neckG.addColorStop(0,   '#5daa96');
+  neckG.addColorStop(0.4, '#a8deca');
+  neckG.addColorStop(1,   '#5daa96');
+  ctx.beginPath();
+  ctx.ellipse(0, -18, 10, 4, 0, 0, Math.PI * 2);
+  ctx.fillStyle = neckG;
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(70,150,130,0.5)';
+  ctx.lineWidth = 0.7;
+  ctx.stroke();
+  // Neck opening dark interior
+  ctx.beginPath();
+  ctx.ellipse(0, -18, 7, 2.5, 0, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(30,80,65,0.55)';
+  ctx.fill();
+  ctx.restore();
+
+  // ── Spout — long elegant curved pipe ──
+  ctx.save();
+  // Spout body (filled tube using two bezier paths)
+  const spoutW = 3.5;
+  ctx.beginPath();
+  // Outer edge of spout
+  ctx.moveTo(-22, 8);
+  ctx.bezierCurveTo(-34, 10, -46, 20, -52, 38);
+  // Spout tip outer
+  ctx.lineTo(-50, 42);
+  // Inner edge back
+  ctx.bezierCurveTo(-44, 24, -31, 14, -19, 12);
+  ctx.closePath();
+  const spoutG = ctx.createLinearGradient(-22, 8, -52, 38);
+  spoutG.addColorStop(0,   '#6dbba2');
+  spoutG.addColorStop(0.5, '#a2d8c8');
+  spoutG.addColorStop(1,   '#5daa96');
+  ctx.fillStyle = spoutG;
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(70,150,130,0.35)';
+  ctx.lineWidth = 0.8;
+  ctx.stroke();
+  // Spout highlight streak
+  ctx.beginPath();
+  ctx.moveTo(-24, 9);
+  ctx.bezierCurveTo(-36, 11, -47, 21, -51, 38);
+  ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+  ctx.lineWidth = 1.2;
+  ctx.lineCap = 'round';
+  ctx.stroke();
+  ctx.restore();
+
+  // ── Rose head (sprinkler disc at spout tip) ──
+  ctx.save();
+  ctx.translate(-51, 41);
+  ctx.rotate(-0.2); // slight tilt to match spout angle
+  // Rose disc body
+  const roseG = ctx.createRadialGradient(0, 0, 1, 0, 0, 7);
+  roseG.addColorStop(0,   '#a8deca');
+  roseG.addColorStop(0.6, '#6dbba2');
+  roseG.addColorStop(1,   '#4d9882');
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 7, 5, 0, 0, Math.PI * 2);
+  ctx.fillStyle = roseG;
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(60,140,115,0.6)';
+  ctx.lineWidth = 0.7;
+  ctx.stroke();
+  // Perforation dots
+  ctx.fillStyle = 'rgba(30,80,65,0.55)';
+  const holes = [[0,-2.5],[2.2,-1],[2.2,1.2],[0,2.5],[-2.2,1.2],[-2.2,-1],[0,0]];
+  holes.forEach(([hx,hy]) => {
+    ctx.beginPath();
+    ctx.arc(hx, hy, 0.7, 0, Math.PI*2);
+    ctx.fill();
+  });
+  ctx.restore();
+
+  // ── Handle — D-shaped loop on right side ──
+  ctx.save();
+  // Draw handle as a filled D-shape for clean look
+  ctx.beginPath();
+  // Attach points on right edge of body
+  ctx.moveTo(24, -12);
+  ctx.bezierCurveTo(38, -14, 46, -6, 46, 2);
+  ctx.bezierCurveTo(46, 10, 38, 17, 24, 15);
+  // Inner return path (slightly inset)
+  ctx.bezierCurveTo(34, 13, 40, 7, 40, 2);
+  ctx.bezierCurveTo(40, -4, 34, -9, 24, -8);
+  ctx.closePath();
+  // Fill with matching ceramic gradient
+  const hG = ctx.createLinearGradient(24, -12, 46, 15);
+  hG.addColorStop(0,   '#8ecbb8');
+  hG.addColorStop(0.4, '#a8deca');
+  hG.addColorStop(1,   '#5daa96');
+  ctx.fillStyle = hG;
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(70,150,130,0.5)';
+  ctx.lineWidth = 0.8;
+  ctx.stroke();
+  // Inner highlight edge on the handle
+  ctx.beginPath();
+  ctx.moveTo(26, -9);
+  ctx.bezierCurveTo(36, -11, 42, -4, 42, 2);
+  ctx.bezierCurveTo(42, 8, 36, 14, 26, 13);
+  ctx.strokeStyle = 'rgba(255,255,255,0.4)';
+  ctx.lineWidth = 1.2;
+  ctx.lineCap = 'round';
+  ctx.stroke();
+  ctx.restore();
+
+  // ── Decorative band around body middle ──
+  ctx.save();
+  bodyPath();
+  ctx.clip();
+  ctx.beginPath();
+  ctx.moveTo(-28, 3);
+  ctx.bezierCurveTo(-20, 5, 20, 5, 28, 3);
+  ctx.bezierCurveTo(20, 1, -20, 1, -28, 3);
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(255,255,255,0.18)';
+  ctx.fill();
+  ctx.restore();
+
+  ctx.restore(); // end S scale
+  ctx.restore(); // end translate/rotate
+
+  // Return spout tip world position
+  const cos = Math.cos(tilt), sin = Math.sin(tilt);
+  const lx = -51 * S, ly = 41 * S;
+  return {
+    x: cx + cos * lx - sin * ly,
+    y: cy + sin * lx + cos * ly,
+    pouring: pourT,
+  };
+}
+
+function spawnDrops(spoutX, spoutY) {
+  if (Math.random() > 0.5) return;
+  waterDrops.push({
+    x:    spoutX + (Math.random() - 0.5) * 10,
+    y:    spoutY,
+    vx:   -1.0 - Math.random() * 2.2,
+    vy:    1.2 + Math.random() * 1.8,
+    life:  1.0,
+    r:     1.8 + Math.random() * 2.0,
+  });
+}
+
+function updateDrawDrops() {
+  for (let i = waterDrops.length - 1; i >= 0; i--) {
+    const d = waterDrops[i];
+    d.x  += d.vx;
+    d.y  += d.vy;
+    d.vy += 0.14;
+    d.life -= 0.022;
+    if (d.life <= 0 || d.y > H * 0.75) { waterDrops.splice(i, 1); continue; }
+    ctx.save();
+    ctx.globalAlpha = d.life * 0.78;
+    // Teardrop: rotated ellipse along velocity direction
+    ctx.translate(d.x, d.y);
+    ctx.rotate(Math.atan2(d.vy, d.vx) + Math.PI / 2);
+    const dg = ctx.createRadialGradient(0, -d.r * 0.3, 0, 0, 0, d.r * 1.2);
+    dg.addColorStop(0, 'rgba(180,230,255,1)');
+    dg.addColorStop(0.6, 'rgba(100,180,240,0.8)');
+    dg.addColorStop(1, 'rgba(60,140,220,0)');
+    ctx.beginPath();
+    ctx.ellipse(0, 0, d.r * 0.55, d.r, 0, 0, Math.PI * 2);
+    ctx.fillStyle = dg;
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+// ── Render loop ────────────────────────────────────────
+function render() {
+  ctx.clearRect(0, 0, W, H);
+  const now = elapsed();
+
+  // Smoothly interpolate mouse toward current position (lazy follow)
+  smoothX += (mouseX - smoothX) * 0.04;
+  smoothY += (mouseY - smoothY) * 0.04;
+
+  // Parallax offsets — flowers higher up sway more than lower ones
+  // px/py = base horizontal/vertical nudge; height factor amplifies for taller flowers
+  const baseSwayX = smoothX * 14;
+  const baseSwayY = smoothY * 6;
+
+  // Smoothly grow flowers toward waterTarget
+  waterScale += (waterTarget - waterScale) * 0.016;
+
+  // 1. Vase — anchored, no sway
+  drawVase(prog(now, 0.2, 1.0));
+
+  // 2. Stems — subtle sway: tip follows flower, base stays at vase
+  flowers.forEach(f => {
+    const p = easeInOut(prog(now, f.stemD, f.stemE));
+    // Height factor: flowers near top sway more
+    const hf = 1 - (f.ty / H);
+    const ox = baseSwayX * hf * 0.6;
+    const oy = baseSwayY * hf * 0.4;
+    drawStem(f.sx, f.sy, f.tx + ox, f.ty + oy, f.cpx + ox*0.5, f.cpy + oy*0.5, p);
+  });
+
+  // 3. Leaves — gentle sway
+  leaves.forEach(([lx,ly,la,lsz,ld]) => {
+    const hf = 1 - (ly / H);
+    const ox = baseSwayX * hf * 0.5;
+    const oy = baseSwayY * hf * 0.3;
+    drawLeaf(lx + ox, ly + oy, la + smoothX * 0.08, lsz, prog(now, ld, ld+0.55));
+  });
+
+  // 4. Flowers — skip if popped, re-bloom animates fresh
+  flowers.forEach(f => {
+    const now2 = elapsed();
+    if (f._poppedUntil && now2 < f._poppedUntil) return; // hidden while popped
+    // If just re-appeared, set a fresh bloomD so it blooms again
+    if (f._rebloomAt && now2 >= f._rebloomAt) {
+      f.bloomD = now2;
+      f._rebloomAt = null;
+      // Play chime for this flower's rebloom
+      const fi = flowers.indexOf(f);
+      if (window._playRebloomChime)
+        window._playRebloomChime(chimeNotes[fi % chimeNotes.length]);
+    }
+    const p = prog(now, f.bloomD, f.bloomD + 0.85);
+    const hf = 1 - (f.ty / H);
+    const ox = baseSwayX * hf;
+    const oy = baseSwayY * hf * 0.5;
+    const ws = f.size * waterScale;
+    if (f.type === 'rose') drawRose(f.tx + ox, f.ty + oy, p, f.col, ws);
+    else drawFlower(f.tx + ox, f.ty + oy, p, f.petals, f.outer, f.inner, f.center, ws, (f.rot||0) + smoothX * 0.06);
+  });
+
+  // 4b. Pop bursts
+  for (let i = pops.length - 1; i >= 0; i--) {
+    const alive = drawPop(pops[i], now);
+    if (!alive) pops.splice(i, 1);
+  }
+
+  // 5. Sparkle twinkles after everything bloomed
+  if (now > 3.8) {
+    flowers.forEach((f, i) => {
+      const sparkVal = (Math.sin(now * 2.2 + i * 1.5) + 1) / 2;
+      if (sparkVal > 0.88) {
+        const sx = f.tx + (Math.random()-0.5) * f.size * 1.6;
+        const sy = f.ty + (Math.random()-0.5) * f.size * 1.6;
+        ctx.save();
+        ctx.globalAlpha = ((sparkVal-0.88)/0.12) * 0.95;
+        ctx.fillStyle = '#ffffff';
+        ctx.shadowColor = '#ffffff';
+        ctx.shadowBlur = 7;
+        ctx.beginPath();
+        ctx.arc(sx, sy, 2.2, 0, Math.PI*2);
+        ctx.fill();
+        ctx.restore();
+      }
+    });
+  }
+
+  // 6. Butterflies & bees — fade out smoothly when night arrives
+  const dayCreatureAlpha = nightModeActive
+    ? Math.max(0, 1 - (now - nightModeAt) / 4.0)  // 4s fade-out
+    : 1;
+
+  if (dayCreatureAlpha > 0) {
+    butterflies.forEach((b, i) => {
+      if (now < b.fadeStart) return;
+      const fadeIn = Math.min(1, (now - b.fadeStart) / 2.2);
+      const bx = W/2 + Math.sin(now * b.fx + b.px) * b.ax;
+      const by = H * b.cy + Math.cos(now * b.fy + b.py) * b.ay;
+      const dx = Math.cos(now * b.fx + b.px) * b.fx;
+      const dir = dx >= 0 ? 1 : -1;
+      ctx.save();
+      ctx.globalAlpha = fadeIn * dayCreatureAlpha;
+      ctx.translate(bx, by); ctx.scale(dir, 1); ctx.translate(-bx, -by);
+      drawButterfly(bx, by, now + i * 1.3, b.wingCol, b.bodyCol, 0.9);
+      ctx.restore();
+    });
+
+    bees.forEach((b, i) => {
+      if (now < b.fadeStart) return;
+      const fadeIn = Math.min(1, (now - b.fadeStart) / 2.0);
+      const bx = W/2 + Math.sin(now * b.fx + b.px) * b.ax
+                     + Math.sin(now * b.fx * 2.3 + 0.5) * 14;
+      const by = H * b.cy + Math.cos(now * b.fy + b.py) * b.ay
+                          + Math.cos(now * b.fy * 1.8 + 1.2) * 10;
+      ctx.save();
+      ctx.globalAlpha = fadeIn * dayCreatureAlpha;
+      drawBee(bx, by, now + i * 0.9, 0.85);
+      ctx.restore();
+    });
+  }
+
+  // 7. Fireflies — drift in smoothly when night mode starts
+  if (nightModeActive) {
+    const fireflyAlpha = Math.min(1, (now - nightModeAt) / 5.0); // 5s fade-in
+    fireflies.forEach((f, i) => {
+      const fx = W/2 + Math.sin(now * f.sx + f.px) * f.rx;
+      const fy = H  * f.cy + Math.cos(now * f.sy + f.py) * f.ry;
+      // Pulse glow: each firefly blinks at its own rhythm
+      const pulse = (Math.sin(now * f.blinkSpeed + f.blinkOffset) + 1) / 2;
+      const gAlpha = fireflyAlpha * (0.3 + pulse * 0.7);
+      if (gAlpha <= 0.01) return;
+
+      ctx.save();
+      ctx.globalAlpha = gAlpha;
+      // Outer soft glow
+      const grad = ctx.createRadialGradient(fx, fy, 0, fx, fy, f.glowR);
+      grad.addColorStop(0,   'rgba(180,255,120,0.9)');
+      grad.addColorStop(0.3, 'rgba(140,230,80,0.4)');
+      grad.addColorStop(1,   'rgba(100,200,60,0)');
+      ctx.beginPath();
+      ctx.arc(fx, fy, f.glowR, 0, Math.PI * 2);
+      ctx.fillStyle = grad;
+      ctx.fill();
+      // Bright core dot
+      ctx.beginPath();
+      ctx.arc(fx, fy, 1.8, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(220,255,180,1)';
+      ctx.fill();
+      ctx.restore();
+    });
+  }
+
+  // 8. Watering can + droplets
+  const spout = drawWateringCan(now);
+  if (spout && spout.pouring) spawnDrops(spout.x, spout.y);
+  updateDrawDrops();
+
+  requestAnimationFrame(render);
+}
+render();
+
+// ── Flower pop on click ────────────────────────────────
+function createPop(flower) {
+  const col = flower.type === 'rose' ? flower.col : flower.outer;
+  const particles = [];
+  const count = 22;
+  for (let i = 0; i < count; i++) {
+    const angle = (Math.PI * 2 / count) * i + (Math.random() - 0.5) * 0.4;
+    particles.push({
+      angle,
+      speed: 1.8 + Math.random() * 2.8,
+      size:  3 + Math.random() * 5,
+      col:   i % 3 === 0 ? lighten(col, 30) : i % 3 === 1 ? col : darken(col, 20),
+      dist:  0,
+    });
+  }
+  return { flower, col, startTime: elapsed(), particles, rebloomAt: elapsed() + 7 };
+}
+
+function drawPop(pop, now) {
+  const age = now - pop.startTime;
+  const duration = 1.1;
+  if (age > duration) return false; // done
+
+  const hf = 1 - (pop.flower.ty / H);
+  const ox = smoothX * 14 * hf;
+  const oy = smoothY * 6  * hf * 0.5;
+  const fx = pop.flower.tx + ox;
+  const fy = pop.flower.ty + oy;
+
+  pop.particles.forEach(p => {
+    const t = age / duration;
+    const dist = p.speed * age * 55;
+    const px = fx + Math.cos(p.angle) * dist;
+    const py = fy + Math.sin(p.angle) * dist + t * t * 30; // gravity arc
+    const alpha = Math.max(0, 1 - t * 1.3);
+    const sz = p.size * (1 - t * 0.5);
+
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = p.col;
+    ctx.beginPath();
+    // Petal shape: small ellipse rotated along travel angle
+    ctx.save();
+    ctx.translate(px, py);
+    ctx.rotate(p.angle + Math.PI / 2);
+    ctx.ellipse(0, 0, sz * 0.5, sz, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+    ctx.restore();
+  });
+
+  return true; // still alive
+}
+
+// Map a canvas-relative click to flower hit-test
+canvas.addEventListener('click', e => {
+  const rect = canvas.getBoundingClientRect();
+  // Scale from display size to internal canvas coords
+  const scaleX = W / rect.width;
+  const scaleY = H / rect.height;
+  const cx = (e.clientX - rect.left) * scaleX;
+  const cy = (e.clientY - rect.top)  * scaleY;
+
+  // ── Easter egg: click the vase → open Diva by Beyoncé ──
+  const vaseHitX = W / 2;
+  const vaseHitY = H * 0.755;   // centre of the vase body
+  const vaseHitW = 68;           // half-width (matches bulge)
+  const vaseHitH = 88;           // half-height
+  if (Math.abs(cx - vaseHitX) < vaseHitW && Math.abs(cy - vaseHitY) < vaseHitH) {
+    window.open('https://www.youtube.com/watch?v=rNM5HW13_O8&t=19', '_blank');
+    return; // don't trigger flower pops
+  }
+
+  const now = elapsed();
+  for (let i = 0; i < flowers.length; i++) {
+    const f = flowers[i];
+    // Skip if already popped and waiting to re-bloom
+    if (f._poppedUntil && now < f._poppedUntil) continue;
+    // Account for parallax offset
+    const hf = 1 - (f.ty / H);
+    const ox = smoothX * 14 * hf;
+    const oy = smoothY * 6  * hf * 0.5;
+    const fx = f.tx + ox;
+    const fy = f.ty + oy;
+    const hitR = f.size * 1.3;
+    if (Math.hypot(cx - fx, cy - fy) < hitR) {
+      // Mark flower as popped
+      f._poppedUntil = now + 5;
+      f._rebloomAt   = now + 5;
+      pops.push(createPop(f));
+      // Schedule re-bloom by clearing poppedUntil after 5s
+      const fi = i;
+      setTimeout(() => { flowers[fi]._poppedUntil = 0; }, 5000);
+      break;
+    }
+  }
+});
+canvas.style.cursor = 'pointer';
+
+document.getElementById('waterBtn').addEventListener('click', startWatering);
+
+document.getElementById('replayBtn').addEventListener('click', () => {
+  startTime = performance.now();
+  waterScale  = 1.0;
+  waterTarget = 1.0;
+  wateringActive = false;
+  wateringStartT = -999;
+  waterDrops.length = 0;
+  document.getElementById('waterBtn').disabled = false;
+});
+
+// ── Day / Night transition ─────────────────────────────
+const nightOverlay = document.getElementById('nightOverlay');
+const starLayer    = document.getElementById('starLayer');
+
+// Populate stars
+for (let i = 0; i < 120; i++) {
+  const s = document.createElement('div');
+  s.className = 'star';
+  const sz = 0.8 + Math.random() * 2.2;
+  s.style.cssText = `
+    width:${sz}px; height:${sz}px;
+    left:${Math.random()*100}%; top:${Math.random()*100}%;
+    animation-duration:${1.5 + Math.random()*3}s;
+    animation-delay:${Math.random()*3}s;
+  `;
+  starLayer.appendChild(s);
+}
+
+// Draw moon on a small fixed canvas layered over the scene
+const moonCanvas = document.createElement('canvas');
+moonCanvas.width = 200; moonCanvas.height = 200;
+moonCanvas.style.cssText = `
+  position:fixed; top:2%; right:4%;
+  z-index:4; pointer-events:none;
+  opacity:0; transition: opacity 6s ease;
+  background: transparent;
+`;
+document.body.appendChild(moonCanvas);
+const mc = moonCanvas.getContext('2d');
+(function drawMoon() {
+  const cx = 100, cy = 100, r = 26;
+  // Wide soft glow that fully fades before canvas edge
+  const glow = mc.createRadialGradient(cx,cy,r*0.3,cx,cy,r*3.5);
+  glow.addColorStop(0,'rgba(255,240,160,0.45)');
+  glow.addColorStop(0.4,'rgba(255,240,160,0.15)');
+  glow.addColorStop(1,'rgba(255,240,160,0)');
+  mc.beginPath(); mc.arc(cx,cy,r*3.5,0,Math.PI*2);
+  mc.fillStyle = glow; mc.fill();
+  // Moon body
+  const mg = mc.createRadialGradient(cx-7,cy-7,1,cx,cy,r);
+  mg.addColorStop(0,'#fffde0');
+  mg.addColorStop(0.6,'#ffeea0');
+  mg.addColorStop(1,'#e8d060');
+  mc.beginPath(); mc.arc(cx,cy,r,0,Math.PI*2);
+  mc.fillStyle = mg; mc.fill();
+  // Crescent shadow
+  mc.save();
+  mc.globalCompositeOperation = 'destination-out';
+  mc.beginPath(); mc.arc(cx+12,cy-5,r*0.85,0,Math.PI*2);
+  mc.fillStyle = 'rgba(0,0,0,0.94)';
+  mc.fill();
+  mc.restore();
+  // Subtle craters
+  [[cx-8,cy+7,2.5],[cx-13,cy-5,2],[cx-3,cy+14,1.8]].forEach(([x,y,rr])=>{
+    mc.beginPath(); mc.arc(x,y,rr,0,Math.PI*2);
+    mc.fillStyle='rgba(200,180,80,0.35)'; mc.fill();
+  });
+})();
+
+// Kick off night mode 20 seconds after page load
+setTimeout(() => {
+  nightOverlay.style.opacity  = '0.78';
+  starLayer.style.opacity     = '1';
+  moonCanvas.style.opacity    = '1';
+  document.body.classList.add('night-mode');
+  nightModeActive = true;
+  nightModeAt = elapsed();
+}, 20000);
+
+// ── AUDIO ──────────────────────────────────────────────
+// Browser requires a user gesture before audio can start.
+// We unlock on first interaction then schedule everything.
+
+let audioCtx = null;
+let audioStarted = false;
+
+// Pentatonic notes (Hz) — one per flower, cycles through scale
+const chimeNotes = [
+  523.25, 587.33, 659.25, 783.99, 880.00,   // C5 D5 E5 G5 A5
+  1046.5, 1174.66,659.25, 783.99, 523.25,   // C6 D6 E5 G5 C5
+  880.00, 587.33, 1046.5, 659.25, 783.99,   // A5 D5 C6 E5 G5
+  523.25, 1174.66,880.00, 659.25, 783.99,   // C5 D6 A5 E5 G5
+  523.25, 587.33, 659.25                     // C5 D5 E5
+];
+
+function startAudio() {
+  if (audioStarted) return;
+  audioStarted = true;
+  audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+  // ── Reverb ─────────────────────────────────────────────
+  function makeReverb(duration, decay) {
+    const rate   = audioCtx.sampleRate;
+    const length = rate * duration;
+    const impulse = audioCtx.createBuffer(2, length, rate);
+    for (let ch = 0; ch < 2; ch++) {
+      const data = impulse.getChannelData(ch);
+      for (let i = 0; i < length; i++)
+        data[i] = (Math.random()*2-1) * Math.pow(1 - i/length, decay);
+    }
+    const conv = audioCtx.createConvolver();
+    conv.buffer = impulse;
+    return conv;
+  }
+  const reverb = makeReverb(2.5, 3.5);
+  const reverbGain = audioCtx.createGain();
+  reverbGain.gain.value = 0.15;
+  reverb.connect(reverbGain);
+  reverbGain.connect(audioCtx.destination);
+
+  // ── Chime function ─────────────────────────────────────
+  function playChime(freq, when, vol) {
+    const g   = audioCtx.createGain();
+    const osc = audioCtx.createOscillator();
+    const osc2= audioCtx.createOscillator();
+    const g2  = audioCtx.createGain();
+
+    osc.type  = 'sine';
+    osc2.type = 'triangle';
+    osc.frequency.value  = freq;
+    osc2.frequency.value = freq * 2.005;
+
+    const v = vol || 0.07;
+    g.gain.setValueAtTime(0, when);
+    g.gain.linearRampToValueAtTime(v, when + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, when + 1.8);
+
+    g2.gain.setValueAtTime(0, when);
+    g2.gain.linearRampToValueAtTime(v * 0.3, when + 0.015);
+    g2.gain.exponentialRampToValueAtTime(0.0001, when + 1.2);
+
+    osc.connect(g);   g.connect(audioCtx.destination);  g.connect(reverb);
+    osc2.connect(g2); g2.connect(audioCtx.destination);
+
+    osc.start(when);  osc.stop(when + 1.9);
+    osc2.start(when); osc2.stop(when + 1.3);
+  }
+
+  // ── Rebloom chime — soft, warm, sine-only, slow fade ──
+  window._playRebloomChime = function(freq) {
+    if (!audioCtx) return;
+    const when = audioCtx.currentTime + 0.6;
+    const osc = audioCtx.createOscillator();
+    const g   = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = freq;
+    g.gain.setValueAtTime(0, when);
+    g.gain.linearRampToValueAtTime(0.035, when + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, when + 2.5); // long soft tail
+    osc.connect(g); g.connect(audioCtx.destination); g.connect(reverb);
+    osc.start(when); osc.stop(when + 2.6);
+  };
+
+  // ── Pop chime — short, bright, pluck-like, higher pitch ──
+  window._playPopChime = function(freq) {
+    if (!audioCtx) return;
+    const when = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const g   = audioCtx.createGain();
+    osc.type = 'triangle'; // brighter than sine
+    osc.frequency.value = freq * 2.2; // two octaves+ up for a spritely pop
+    g.gain.setValueAtTime(0, when);
+    g.gain.linearRampToValueAtTime(0.04, when + 0.008); // fast attack
+    g.gain.exponentialRampToValueAtTime(0.0001, when + 0.4); // very short decay
+    osc.connect(g); g.connect(audioCtx.destination);
+    osc.start(when); osc.stop(when + 0.45);
+  };
+}
+
+// Unlock audio on any first interaction
+['click','touchstart','keydown'].forEach(ev =>
+  window.addEventListener(ev, startAudio, { once: true })
+);
+
+// ── Hook pop sound into click handler ─────────────────
+// Wrap original canvas click to also play chime
+const _origCanvasClick = canvas.onclick;
+canvas.addEventListener('click', e => {
+  if (!audioCtx) return;
+  const rect = canvas.getBoundingClientRect();
+  const scaleX = W / rect.width, scaleY = H / rect.height;
+  const cx = (e.clientX - rect.left) * scaleX;
+  const cy = (e.clientY - rect.top)  * scaleY;
+  flowers.forEach((f, i) => {
+    const hf = 1 - (f.ty / H);
+    const ox = smoothX * 14 * hf, oy = smoothY * 6 * hf * 0.5;
+    if (Math.hypot(cx - (f.tx+ox), cy - (f.ty+oy)) < f.size * 1.3) {
+      if (window._playPopChime)
+        window._playPopChime(chimeNotes[i % chimeNotes.length]);
+    }
+  });
+});
+
+// ── Night mode replay ──────────────────────────────────
+document.getElementById('replayBtn').addEventListener('click', () => {
+  nightOverlay.style.opacity  = '0';
+  starLayer.style.opacity     = '0';
+  moonCanvas.style.opacity    = '0';
+  document.body.classList.remove('night-mode');
+  nightModeActive = false;
+  nightModeAt = Infinity;
+  setTimeout(() => {
+    nightOverlay.style.opacity  = '0.78';
+    starLayer.style.opacity     = '1';
+    moonCanvas.style.opacity    = '1';
+    document.body.classList.add('night-mode');
+    nightModeActive = true;
+    nightModeAt = elapsed();
+  }, 20000);
+});
+</script>
+</body>
+</html>
